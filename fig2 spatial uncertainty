@@ -1,0 +1,27 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.interpolate import griddata
+
+plt.style.use(['science', 'nature'])
+architectures = ["2x5", "3x10", "6x20"]
+
+# from pinnicle documentation Cheng et al. (2025)
+x = np.linspace(obs_xy[:, 0].min(), obs_xy[:, 0].max(), 300)
+y = np.linspace(obs_xy[:, 1].min(), obs_xy[:, 1].max(), 300)
+X, Y = np.meshgrid(x, y)
+
+# load model 
+C_maps = []
+for name in architectures:
+    pred_C = np.asarray(model.predict(obs_xy)["C"]).flatten()
+    C_maps.append(griddata(obs_xy, pred_C, (X, Y), method="linear"))
+
+# eq 1
+C_uncertainty = np.nanstd(np.stack(C_maps), axis=0)
+
+# plotting
+fig, ax = plt.subplots(figsize=(6, 5))
+contour = ax.contourf(X, Y, C_uncertainty, levels=20, cmap="Reds")
+ax.set_xlabel("Longitude (m)")
+ax.set_ylabel("Latitude (m)")
+plt.savefig("uncertainty.png", dpi=1000)
